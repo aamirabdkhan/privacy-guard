@@ -36,7 +36,7 @@ export const universalDetectors: Detector[] = [
     id: 'url',
     label: 'URL',
     category: 'universal',
-    regex: /https?:\/\/[^\s<>"')]+/g,
+    regex: /https?:\/\/[^\s<>"')]+[^\s<>"').,;:!?]/g,
   },
   {
     id: 'ip',

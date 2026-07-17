@@ -33,6 +33,11 @@ describe('url', () => {
   it('detects https URLs', () => {
     expect(ids('see https://example.com/a?b=1 now')).toContain('url');
   });
+  it('excludes trailing punctuation from urls', () => {
+    const findings = detectAll('see https://example.com/a?b=1. done', universalDetectors);
+    const urlFinding = findings.find((f) => f.detectorId === 'url');
+    expect(urlFinding?.text).toBe('https://example.com/a?b=1');
+  });
 });
 
 describe('ip', () => {
