@@ -58,7 +58,7 @@ export const indianDetectors: Detector[] = [
     id: 'phone-in',
     label: 'Indian phone number',
     category: 'indian',
-    regex: /(?:\+91[ -]?)?[6-9]\d{4}[ -]?\d{5}\b/g,
+    regex: /(?<!\d)(?<!\+)(?:\+91[ -]?)?[6-9]\d{4}[ -]?\d{5}\b/g,
   },
   {
     id: 'ifsc',

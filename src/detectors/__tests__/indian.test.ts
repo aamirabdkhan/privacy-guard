@@ -42,6 +42,9 @@ describe('phone-in', () => {
   it('detects bare 10-digit mobile', () => {
     expect(ids('num 9876543210 end')).toContain('phone-in');
   });
+  it('does not match digits inside longer digit runs', () => {
+    expect(ids('card 4123456789012345 end')).not.toContain('phone-in');
+  });
 });
 
 describe('ifsc', () => {
