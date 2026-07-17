@@ -1,4 +1,6 @@
 import type { Detector, Finding } from './types';
+import { universalDetectors } from './universal';
+import { indianDetectors } from './indian';
 
 export type { Category, Confidence, Detector, Finding } from './types';
 
@@ -6,9 +8,14 @@ function overlaps(a: Finding, b: Finding): boolean {
   return a.start < b.end && b.start < a.end;
 }
 
-function beats(a: Finding, b: Finding): boolean {
-  if (a.confidence !== b.confidence) return a.confidence === 'validated';
-  return a.end - a.start > b.end - b.start;
+// Priority order for greedy interval selection: validated beats pattern;
+// on a confidence tie, longer span wins; on a length tie, earlier start wins
+// (deterministic tiebreak).
+function priorityCompare(a: Finding, b: Finding): number {
+  if (a.confidence !== b.confidence) return a.confidence === 'validated' ? -1 : 1;
+  const lenDiff = b.end - b.start - (a.end - a.start);
+  if (lenDiff !== 0) return lenDiff;
+  return a.start - b.start;
 }
 
 export function detectAll(text: string, detectors: Detector[] = allDetectors): Finding[] {
@@ -28,20 +35,20 @@ export function detectAll(text: string, detectors: Detector[] = allDetectors): F
       });
     }
   }
+
+  // Priority-greedy interval selection: process candidates in priority order
+  // and keep a finding only if it doesn't overlap anything already kept.
+  // This guarantees the final set is fully non-overlapping (transitive),
+  // unlike an incremental "compare against first overlapping rival" loop.
+  const ordered = [...raw].sort(priorityCompare);
   const kept: Finding[] = [];
-  for (const f of raw) {
-    const rivalIdx = kept.findIndex((k) => overlaps(f, k));
-    if (rivalIdx === -1) {
+  for (const f of ordered) {
+    if (!kept.some((k) => overlaps(f, k))) {
       kept.push(f);
-    } else if (beats(f, kept[rivalIdx])) {
-      kept[rivalIdx] = f;
     }
   }
+
   return kept.sort((a, b) => a.start - b.start);
 }
-
-// Populated by detector tasks; imported here to keep detectAll's default useful.
-import { universalDetectors } from './universal';
-import { indianDetectors } from './indian';
 
 export const allDetectors: Detector[] = [...indianDetectors, ...universalDetectors];

@@ -58,4 +58,32 @@ describe('detectAll', () => {
     const findings = detectAll('9 a 8 b 7', [digits]);
     expect(findings.map((f) => f.start)).toEqual([0, 4, 8]);
   });
+
+  it('resolves overlap transitively across a bridging validated finding', () => {
+    // Text positions: "abcdefg" (0-6)
+    // A: pattern match at [0,3) "abc"
+    // B: pattern match at [4,7) "efg"
+    // C: validated match at [2,6) "cdef" — overlaps BOTH A and B, but A and B
+    // do not overlap each other. An incremental "compare against the first
+    // overlapping rival" resolution would incorrectly let both A and B
+    // survive (each only ever compared against C, one at a time, replacing
+    // C in the kept list without re-checking the other). The correct
+    // invariant is a fully non-overlapping output, so only C should remain.
+    const text = 'abcdefg';
+    const a: Detector = { id: 'a', label: 'a', category: 'universal', regex: /abc/g };
+    const b: Detector = { id: 'b', label: 'b', category: 'universal', regex: /efg/g };
+    const c: Detector = {
+      id: 'c',
+      label: 'c',
+      category: 'universal',
+      regex: /cdef/g,
+      validate: () => true,
+    };
+
+    const findings = detectAll(text, [a, b, c]);
+
+    expect(findings).toHaveLength(1);
+    expect(findings[0].detectorId).toBe('c');
+    expect(findings[0]).toMatchObject({ start: 2, end: 6, confidence: 'validated' });
+  });
 });
