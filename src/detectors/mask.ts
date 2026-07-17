@@ -21,6 +21,8 @@ function partialMask(text: string): string {
 export function sanitize(text: string, findings: Finding[], style: MaskStyle): string {
   const sorted = [...findings].sort((a, b) => b.start - a.start);
   let out = text;
+  // Invariant: findings must be non-overlapping. This is guaranteed by detectAll.
+  // Replacing back-to-front prevents offset corruption when ranges overlap.
   for (const f of sorted) {
     const usePartial = style === 'partial' && PARTIAL_IDS.has(f.detectorId);
     const replacement = usePartial
