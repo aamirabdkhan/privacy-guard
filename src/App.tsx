@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { detectAll, type Finding } from '@/detectors';
 import { sanitize, type MaskStyle } from '@/detectors/mask';
 import { Header } from '@/components/Header';
@@ -19,13 +19,12 @@ export default function App() {
   );
 
   function toggleTheme() {
-    setDark((v) => {
-      document.documentElement.classList.toggle('dark', !v);
-      return !v;
-    });
+    setDark((v) => !v);
   }
-  // Apply initial theme once.
-  useMemo(() => document.documentElement.classList.toggle('dark', dark), []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
 
   function scan() {
     const f = detectAll(text);
